@@ -265,7 +265,6 @@ pub enum UserFormat {
 
 #[derive(PartialEq, Eq, Debug, Copy, Clone)]
 pub enum NameTruncation {
-    None,
     Len(usize),
     TruncateAt(char),
 }
@@ -273,7 +272,6 @@ pub enum NameTruncation {
 impl NameTruncation {
     pub(crate) fn apply(self, s: &str) -> &str {
         match self {
-            Self::None => s,
             Self::Len(max_len) => &s[..min(max_len, s.len())],
             Self::TruncateAt(c) => {
                 if let Some(idx) = s.find(c) {
