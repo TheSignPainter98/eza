@@ -16,7 +16,8 @@ use crate::output::color_scale::{ColorScaleMode, ColorScaleOptions};
 use crate::output::file_name::Options as FileStyle;
 use crate::output::grid_details::{self, RowThreshold};
 use crate::output::table::{
-    Columns, FlagsFormat, GroupFormat, Options as TableOptions, SizeFormat, TimeTypes, UserFormat,
+    Columns, FlagsFormat, GroupFormat, NameTruncation, Options as TableOptions, SizeFormat,
+    TimeTypes, UserFormat,
 };
 use crate::output::time::TimeFormat;
 use crate::output::{Mode, TerminalWidth, View, details, grid};
@@ -419,8 +420,16 @@ impl UserFormat {
     fn deduce(matches: &ArgMatches) -> Self {
         if matches.get_flag("numeric") {
             Self::Numeric
+        } else if let Some(value) = matches.get_one("max-name-len") {
+            Self::Name {
+                truncation: Some(NameTruncation::Len(*value)),
+            }
+        } else if let Some(c) = matches.get_one("truncate-names-at") {
+            Self::Name {
+                truncation: Some(NameTruncation::TruncateAt(*c)),
+            }
         } else {
-            Self::Name
+            Self::Name { truncation: None }
         }
     }
 }
@@ -692,7 +701,30 @@ mod tests {
 
     #[test]
     fn deduce_user_format_off() {
-        assert_eq!(UserFormat::deduce(&mock_cli(vec![""])), UserFormat::Name);
+        assert_eq!(
+            UserFormat::deduce(&mock_cli(vec![""])),
+            UserFormat::Name { truncation: None }
+        );
+    }
+
+    #[test]
+    fn deduce_user_format_max_name_len() {
+        assert_eq!(
+            UserFormat::deduce(&mock_cli(vec!["--max-name-len", "123"])),
+            UserFormat::Name {
+                truncation: Some(NameTruncation::Len(123))
+            }
+        );
+    }
+
+    #[test]
+    fn deduce_user_format_truncate_names_at() {
+        assert_eq!(
+            UserFormat::deduce(&mock_cli(vec!["--truncate-names-at", "@"])),
+            UserFormat::Name {
+                truncation: Some(NameTruncation::TruncateAt('@'))
+            }
+        );
     }
 
     #[test]

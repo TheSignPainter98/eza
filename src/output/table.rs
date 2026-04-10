@@ -4,7 +4,7 @@
 // SPDX-FileCopyrightText: 2023-2024 Christina Sørensen, eza contributors
 // SPDX-FileCopyrightText: 2014 Benjamin Sago
 // SPDX-License-Identifier: MIT
-use std::cmp::max;
+use std::cmp::{max, min};
 use std::ops::Deref;
 #[cfg(unix)]
 use std::sync::{Mutex, MutexGuard};
@@ -260,7 +260,29 @@ pub enum UserFormat {
     /// The UID / GID
     Numeric,
     /// Show the name
-    Name,
+    Name { truncation: Option<NameTruncation> },
+}
+
+#[derive(PartialEq, Eq, Debug, Copy, Clone)]
+pub enum NameTruncation {
+    None,
+    Len(usize),
+    TruncateAt(char),
+}
+
+impl NameTruncation {
+    pub(crate) fn apply(self, s: &str) -> &str {
+        match self {
+            Self::None => s,
+            Self::Len(max_len) => &s[..min(max_len, s.len())],
+            Self::TruncateAt(c) => {
+                if let Some(idx) = s.find(c) {
+                    return &s[..idx];
+                }
+                s
+            }
+        }
+    }
 }
 
 /// Formatting options for group only.

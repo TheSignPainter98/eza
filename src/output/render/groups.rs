@@ -57,7 +57,12 @@ impl Render for Option<f::Group> {
         }
 
         let mut group_name = match user_format {
-            UserFormat::Name => group.name().to_string_lossy().into(),
+            UserFormat::Name { truncation: None } => group.name().to_string_lossy().into(),
+            UserFormat::Name {
+                truncation: Some(truncation),
+            } => truncation
+                .apply(group.name().to_string_lossy().as_ref())
+                .into(),
             UserFormat::Numeric => group.gid().to_string(),
         };
 
@@ -86,7 +91,7 @@ pub mod test {
     use super::{Colours, Render};
     use crate::fs::fields as f;
     use crate::output::cell::TextCell;
-    use crate::output::table::{GroupFormat, UserFormat};
+    use crate::output::table::{GroupFormat, NameTruncation, UserFormat};
 
     use nu_ansi_term::Color::*;
     use nu_ansi_term::Style;
@@ -117,7 +122,7 @@ pub mod test {
             group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Regular,
                 file_user
             )
@@ -130,6 +135,76 @@ pub mod test {
                 &TestColours,
                 &users,
                 UserFormat::Numeric,
+                GroupFormat::Regular,
+                file_user
+            )
+        );
+
+        let expected = TextCell::paint_str(TestColours.not_yours(), "f");
+        assert_eq!(
+            expected,
+            group.render(
+                &TestColours,
+                &users,
+                UserFormat::Name {
+                    truncation: Some(NameTruncation::Len(1))
+                },
+                GroupFormat::Regular,
+                file_user
+            )
+        );
+
+        let expected = TextCell::paint_str(TestColours.not_yours(), "folk");
+        assert_eq!(
+            expected,
+            group.render(
+                &TestColours,
+                &users,
+                UserFormat::Name {
+                    truncation: Some(NameTruncation::Len(4))
+                },
+                GroupFormat::Regular,
+                file_user
+            )
+        );
+
+        let expected = TextCell::paint_str(TestColours.not_yours(), "folk");
+        assert_eq!(
+            expected,
+            group.render(
+                &TestColours,
+                &users,
+                UserFormat::Name {
+                    truncation: Some(NameTruncation::Len(999))
+                },
+                GroupFormat::Regular,
+                file_user
+            )
+        );
+
+        let expected = TextCell::paint_str(TestColours.not_yours(), "fo");
+        assert_eq!(
+            expected,
+            group.render(
+                &TestColours,
+                &users,
+                UserFormat::Name {
+                    truncation: Some(NameTruncation::TruncateAt('l'))
+                },
+                GroupFormat::Regular,
+                file_user
+            )
+        );
+
+        let expected = TextCell::paint_str(TestColours.not_yours(), "folk");
+        assert_eq!(
+            expected,
+            group.render(
+                &TestColours,
+                &users,
+                UserFormat::Name {
+                    truncation: Some(NameTruncation::TruncateAt('_'))
+                },
                 GroupFormat::Regular,
                 file_user
             )
@@ -148,7 +223,7 @@ pub mod test {
             group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Regular,
                 file_user
             )
@@ -179,7 +254,7 @@ pub mod test {
             group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Regular,
                 file_user
             )
@@ -202,7 +277,7 @@ pub mod test {
             group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Regular,
                 file_user
             )
@@ -242,7 +317,7 @@ pub mod test {
             user_group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Smart,
                 user_file
             )
@@ -267,7 +342,7 @@ pub mod test {
             http_group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Smart,
                 user_file
             )
@@ -280,7 +355,7 @@ pub mod test {
             http_group.render(
                 &TestColours,
                 &users,
-                UserFormat::Name,
+                UserFormat::Name { truncation: None },
                 GroupFormat::Smart,
                 http_file
             )

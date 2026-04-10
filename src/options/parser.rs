@@ -144,6 +144,9 @@ pub fn get_command() -> clap::Command {
         .arg(arg!(--git "list each file's Git status, if tracked or ignored"))
         .arg(arg!(--"git-repos" "list root of git-tree status"))
         .arg(arg!(--"git-repos-no-status" "list each git-repos branch name (much faster)"))
+        .arg(arg!(--"max-name-len" <LEN> "truncate user and group names to the given number of characters")
+            .value_parser(value_parser!(usize))
+            .conflicts_with_all(["truncate-names-at"]))
         .arg(arg!(-M --mounts "show mount details (Linux and macOS only)"))
         .arg(arg!(-'@' --extended "list each file's extended attributes and sizes"))
         .arg(arg!(--"no-permissions" "suppress the permissions field"))
@@ -151,6 +154,9 @@ pub fn get_command() -> clap::Command {
         .arg(arg!(--"no-user" "suppress the user field"))
         .arg(arg!(--"no-time" "suppress the time field"))
         .arg(arg!(--"no-git" "suppress Git fields (overrides --git, --git-repos, --git-repos-no-status)"))
+        .arg(arg!(--"truncate-names-at" <CHAR> "truncate user and group names at the first occurrence of the given character")
+            .value_parser(value_parser!(char))
+            .conflicts_with_all(["max-name-len"]))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

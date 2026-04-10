@@ -24,9 +24,14 @@ impl Render for Option<f::User> {
         };
         #[rustfmt::skip]
         let user_name = match (format, users.get_user_by_uid(uid)) {
-            (_, None)                      => uid.to_string(),
-            (UserFormat::Numeric, _)       => uid.to_string(),
-            (UserFormat::Name, Some(user)) => user.name().to_string_lossy().into(),
+            (_, None)                => uid.to_string(),
+            (UserFormat::Numeric, _) => uid.to_string(),
+            (UserFormat::Name{ truncation: None }, Some(user)) => {
+                user.name().to_string_lossy().into()
+            }
+            (UserFormat::Name{ truncation: Some(truncation) }, Some(user)) => {
+                truncation.apply(user.name().to_string_lossy().as_ref()).into()
+            }
         };
 
         let style = if users.get_current_uid() == uid {
@@ -53,6 +58,7 @@ pub mod test {
     use super::{Colours, Render};
     use crate::fs::fields as f;
     use crate::output::cell::TextCell;
+    use crate::output::table::NameTruncation;
     use crate::output::table::UserFormat;
 
     use nu_ansi_term::Color::*;
@@ -78,11 +84,31 @@ pub mod test {
         let user = Some(f::User(1000));
         let expected = TextCell::paint_str(Red.bold(), "enoch");
         #[rustfmt::skip]
-        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name));
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: None }));
 
         let expected = TextCell::paint_str(Red.bold(), "1000");
         #[rustfmt::skip]
         assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Numeric));
+
+        let expected = TextCell::paint_str(Red.bold(), "enoch");
+        #[rustfmt::skip]
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: None }));
+
+        let expected = TextCell::paint_str(Red.bold(), "en");
+        #[rustfmt::skip]
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: Some(NameTruncation::Len(2)) }));
+
+        let expected = TextCell::paint_str(Red.bold(), "enoch");
+        #[rustfmt::skip]
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: Some(NameTruncation::Len(5)) }));
+
+        let expected = TextCell::paint_str(Red.bold(), "enoch");
+        #[rustfmt::skip]
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: Some(NameTruncation::Len(999)) }));
+
+        let expected = TextCell::paint_str(Red.bold(), "en");
+        #[rustfmt::skip]
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: Some(NameTruncation::TruncateAt('o')) }));
     }
 
     #[test]
@@ -92,7 +118,7 @@ pub mod test {
         let user = Some(f::User(1000));
         let expected = TextCell::paint_str(Red.bold(), "1000");
         #[rustfmt::skip]
-        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name));
+        assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Name { truncation: None }));
         #[rustfmt::skip]
         assert_eq!(expected, user.render(&TestColours, &users, UserFormat::Numeric));
     }
@@ -106,7 +132,7 @@ pub mod test {
         let expected = TextCell::paint_str(Blue.underline(), "enoch");
         assert_eq!(
             expected,
-            user.render(&TestColours, &users, UserFormat::Name)
+            user.render(&TestColours, &users, UserFormat::Name { truncation: None })
         );
     }
 
