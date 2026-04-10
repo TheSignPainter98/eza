@@ -57,6 +57,11 @@ _eza() {
             mapfile -t COMPREPLY < <(compgen -W 'on follow off --' -- "$cur")
             return
             ;;
+
+        --max-name-len)
+            mapfile -t COMPREPLY < <(compgen -X '[0-9]*' -- "$cur")
+            return
+            ;;
     esac
 
     case "$cur" in

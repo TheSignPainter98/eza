@@ -63,4 +63,6 @@ export extern "eza" [
     --context(-Z)              # List each file's security context
     --smart-group              # Only show group if it has a different name from owner
     --stdin                    # When piping to eza. Read file paths from stdin
+    --max-name-len             # Truncate user and group names to the given number of characters
+    --truncate-names-at        # Truncate user and group names at the first occurrence of the given character
 ]
